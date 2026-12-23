@@ -1,9 +1,9 @@
 # Calculations App
 
-A FastAPI web app for creating and managing calculations. Users register, log in, and can browse, read, edit, add and delete (BREAD) their own calculations, through a web interface or a REST API. Data is stored in PostgreSQL.
+A FastAPI web app for creating and managing calculations. Users register, log in, and can browse, read, edit, add and delete (BREAD) their own calculations, through a web interface or a REST API. Users can also update their profiles and change passwords. Data is stored in PostgreSQL.
 
 - **Docker Hub:** https://hub.docker.com/r/badgirljoyjoy/601_final
-- **GitHub Actions:** https://github.com/eaglesandphillypretzels/final-project/actions
+- **GitHub Actions:** https://github.com/eaglesandphillypretzels/finalproject_is601.git
 
 ## Run the application
 
@@ -44,6 +44,28 @@ Example body for Add:
 ```
 
 `type` is `addition`, `subtraction`, `multiplication` or `division`, and `inputs` needs at least two numbers. Edit takes new `inputs` only, because the type of a calculation is fixed once it is created.
+
+### Profile and password
+
+These also need the `Authorization` header, and always act on the logged-in user's own account.
+
+| Operation | Request | Success | Errors |
+| --- | --- | --- | --- |
+| View profile | `GET /users/me` | `200` | `401` |
+| Update profile | `PUT /users/me` | `200` | `400`, `401`, `422` |
+| Change password | `PUT /users/me/password` | `204` | `400`, `401`, `422` |
+
+Example body for changing the password:
+
+```json
+{
+  "current_password": "OldPass123!",
+  "new_password": "NewPass456!",
+  "confirm_new_password": "NewPass456!"
+}
+```
+
+In the web app, log in and choose **Profile** in the header. This feature uses the existing `users` table, so there are no database migrations to run.
 
 ## Run the tests
 
