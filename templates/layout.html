@@ -61,6 +61,7 @@
         <!-- Right side: user greeting & logout -->
         <div class="flex items-center space-x-4">
           <span id="layoutUserWelcome" class="text-sm font-medium text-white hidden md:block"></span>
+          <a id="layoutProfileLink" href="/profile" class="hidden text-sm font-medium text-white hover:underline">Profile</a>
           <button
             id="layoutLogoutBtn"
             class="px-4 py-2 rounded-md text-white bg-red-600 hover:bg-red-700 transition-colors duration-200 
@@ -132,6 +133,11 @@
       } else {
         welcomeElement.classList.add('hidden');
       }
+    }
+
+    // Only show the profile link if the user is logged in
+    if (localStorage.getItem('access_token')) {
+      document.getElementById('layoutProfileLink').classList.remove('hidden');
     }
 
     // Logout button logic

@@ -62,3 +62,45 @@ function apiErrorMessage(data, fallback) {
 function parseUtcDate(value) {
   return new Date(/(Z|[+-]\d\d:\d\d)$/.test(value) ? value : `${value}Z`);
 }
+
+/**
+ * Validate the profile form. Returns an error message, or null if it is valid.
+ */
+function validateProfile({ username, email, first_name, last_name }) {
+  if (username.length < 3 || username.length > 50) {
+    return 'Username must be between 3 and 50 characters.';
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return 'Please enter a valid email address.';
+  }
+  if (!first_name || !last_name) {
+    return 'Please enter your first and last name.';
+  }
+  return null;
+}
+
+/**
+ * Validate the password form. Returns an error message, or null if it is valid.
+ * The rules match check_password_strength() in app/schemas/user.py.
+ */
+function validatePasswordChange({ current_password, new_password, confirm_new_password }) {
+  if (!current_password) {
+    return 'Please enter your current password.';
+  }
+  if (new_password.length < 8) {
+    return 'New password must be at least 8 characters long.';
+  }
+  if (!/[A-Z]/.test(new_password) || !/[a-z]/.test(new_password) || !/[0-9]/.test(new_password)) {
+    return 'New password must contain an uppercase letter, a lowercase letter and a number.';
+  }
+  if (!/[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(new_password)) {
+    return 'New password must contain a special character, such as ! or #.';
+  }
+  if (new_password !== confirm_new_password) {
+    return 'New passwords do not match.';
+  }
+  if (new_password === current_password) {
+    return 'New password must be different from your current password.';
+  }
+  return null;
+}
