@@ -35,12 +35,12 @@ import math
 import os
 
 # Application imports
-from app.auth.dependencies import get_current_active_user  # Authentication dependency
+from app.auth.dependencies import get_current_active_user, get_current_db_user  # Authentication dependency
 from app.models.calculation import Calculation  # Database model for calculations
 from app.models.user import User  # Database model for users
 from app.schemas.calculation import CalculationBase, CalculationResponse, CalculationUpdate  # API request/response schemas
 from app.schemas.token import TokenResponse  # API token schema
-from app.schemas.user import UserCreate, UserResponse, UserLogin  # User schemas
+from app.schemas.user import UserCreate, UserResponse, UserLogin, UserUpdate, PasswordUpdate  # User schemas
 from app.database import Base, get_db, engine  # Database connection
 
 
@@ -189,6 +189,18 @@ def edit_calculation_page(request: Request, calc_id: str):
         context={"request": request, "calc_id": calc_id}
     )
 
+@app.get("/profile", response_class=HTMLResponse, tags=["web"])
+def profile_page(request: Request):
+    """
+    Profile page, with forms to update account details and change the password.
+
+    JavaScript in this page calls the /users/me endpoints.
+    """
+    return templates.TemplateResponse(
+        request=request,
+        name="profile.html",
+        context={"request": request}
+    )
 
 # ------------------------------------------------------------------------------
 # Health Endpoint
@@ -283,6 +295,51 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
         "token_type": "bearer"
     }
 
+# ------------------------------------------------------------------------------
+# User Profile Endpoints
+# ------------------------------------------------------------------------------
+@app.get("/users/me", response_model=UserResponse, tags=["users"])
+def read_profile(user: User = Depends(get_current_db_user)):
+    """
+    Get the logged-in user's profile.
+    """
+    return user
+
+
+@app.put("/users/me", response_model=UserResponse, tags=["users"])
+def update_profile(
+    profile: UserUpdate,
+    user: User = Depends(get_current_db_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Update the logged-in user's profile. Fields that are left out keep their value.
+    """
+    try:
+        user.update_profile(db, profile.model_dump(exclude_none=True))
+        db.commit()
+        db.refresh(user)
+        return user
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.put("/users/me/password", status_code=status.HTTP_204_NO_CONTENT, tags=["users"])
+def change_password(
+    passwords: PasswordUpdate,
+    user: User = Depends(get_current_db_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Change the logged-in user's password. The current password is required.
+    """
+    try:
+        user.change_password(passwords.current_password, passwords.new_password)
+        db.commit()
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 # ------------------------------------------------------------------------------
 # Calculations Endpoints (BREAD)

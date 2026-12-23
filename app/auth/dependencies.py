@@ -1,6 +1,9 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 from fastapi import Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from app.database import get_db
 from fastapi.security import OAuth2PasswordBearer
 from app.schemas.user import UserResponse
 from app.models.user import User
@@ -79,3 +82,22 @@ def get_current_active_user(
             detail="Inactive user"
         )
     return current_user
+
+def get_current_db_user(
+    current_user: UserResponse = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+) -> User:
+    """
+    Dependency to load the logged-in user's record from the database.
+
+    get_current_user only reads the user's id from the token, which is not
+    enough for the profile routes.
+    """
+    user = db.get(User, current_user.id)
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return user
