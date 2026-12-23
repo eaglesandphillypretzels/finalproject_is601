@@ -17,9 +17,9 @@ The User model is designed to follow security best practices:
 
 import uuid
 from datetime import datetime, timezone, timedelta
-from sqlalchemy import Column, String, Boolean, DateTime, or_
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, String, Boolean, DateTime, or_  # pyright: ignore[reportMissingImports]
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID  # pyright: ignore[reportMissingImports]
+from sqlalchemy.orm import relationship  # pyright: ignore[reportMissingImports]
 from app.core.config import get_settings
 from app.database import Base
 from app.models.calculation import Calculation
@@ -80,10 +80,10 @@ class User(Base):
     
     # Status flags for account management
     is_active = Column(Boolean, 
-                       default=True)  # For disabling accounts without deletion
+                    default=True)  # For disabling accounts without deletion
     
     is_verified = Column(Boolean, 
-                         default=False) # For email verification status
+                        default=False) # For email verification status
     
     # Timestamps - All timezone-aware
     created_at = Column(DateTime(timezone=True), 
@@ -100,8 +100,8 @@ class User(Base):
     
     # Relationships - one-to-many with Calculation model
     calculations = relationship("Calculation", 
-                               back_populates="user", 
-                               cascade="all, delete-orphan")  # Delete user's calculations when user is deleted
+                            back_populates="user", 
+                            cascade="all, delete-orphan")  # Delete user's calculations when user is deleted
     
     def __init__(self, *args, **kwargs):
         """Initialize a new user, handling password hashing if provided."""
@@ -127,6 +127,46 @@ class User(Base):
             setattr(self, key, value)
         self.updated_at = utcnow()
         return self
+
+    def update_profile(self, db, changes: dict):
+        """
+        Update profile fields such as the username and email.
+
+        Args:
+            db: SQLAlchemy database session
+            changes: The fields to change and their new values
+
+        Returns:
+            User: The updated user instance
+
+        Raises:
+            ValueError: If another account already uses the username or email
+        """
+        # People can log in with either one, so a new username must not match
+        # someone's email, or the other way round.
+        logins = [changes[key] for key in ("username", "email") if key in changes]
+        taken = db.query(User).filter(
+            User.id != self.id,
+            or_(User.username.in_(logins), User.email.in_(logins))
+        ).first()
+        if taken:
+            raise ValueError("Username or email already exists")
+        return self.update(**changes)
+
+    def change_password(self, current_password: str, new_password: str):
+        """
+        Replace the password with a hash of the new one.
+
+        Args:
+            current_password: The user's current plain-text password
+            new_password: The new plain-text password
+
+        Raises:
+            ValueError: If the current password is wrong
+        """
+        if not self.verify_password(current_password):
+            raise ValueError("Current password is incorrect")
+        self.update(password=self.hash_password(new_password))
 
     @property
     def hashed_password(self):
