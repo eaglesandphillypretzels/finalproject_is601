@@ -11,7 +11,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
 git clone https://github.com/eaglesandphillypretzels/finalproject_is601.git
-cd final-project
+cd final_project
 docker compose up --build
 ```
 
