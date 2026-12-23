@@ -2,16 +2,16 @@
 
 A FastAPI web app for creating and managing calculations. Users register, log in, and can browse, read, edit, add and delete (BREAD) their own calculations, through a web interface or a REST API. Data is stored in PostgreSQL.
 
-- **Docker Hub:** https://hub.docker.com/r/badgirljoyjoy/601_module14
-- **GitHub Actions:** https://github.com/eaglesandphillypretzels/assignment14/actions
+- **Docker Hub:** https://hub.docker.com/r/badgirljoyjoy/601_final
+- **GitHub Actions:** https://github.com/eaglesandphillypretzels/final-project/actions
 
 ## Run the application
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
-git clone https://github.com/eaglesandphillypretzels/assignment14.git
-cd assignment14
+git clone https://github.com/eaglesandphillypretzels/finalproject_is601.git
+cd final-project
 docker compose up --build
 ```
 
